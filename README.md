@@ -6,6 +6,8 @@
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/kanibal-studio/kanibal-tools-mcp/blob/main/LICENSE)
 [![kanibal-studio/kanibal-tools-mcp MCP server](https://glama.ai/mcp/servers/kanibal-studio/kanibal-tools-mcp/badges/score.svg)](https://glama.ai/mcp/servers/kanibal-studio/kanibal-tools-mcp)
 
+[![Kanibal Tools MCP server](https://mcprush.com/badge/kanibal-tools-mcp/card.svg)](https://mcprush.com/to/kanibal-tools-mcp?ref=badge)
+
 An [MCP](https://modelcontextprotocol.io) server that gives AI assistants four local,
 read-only tools from Kanibal Studio (ALTA VISTA360, S.L.U.):
 
