@@ -76,7 +76,8 @@ The tests call every tool through an in-memory MCP client session.
 ## Project context and license
 
 Prepared by [Kanibal Studio](https://github.com/kanibal-studio), associated with
-ALTA VISTA360, S.L.U. Our public sites are [Altavista360](https://altavista360.com),
+ALTA VISTA360, S.L.U. Our public sites are [Altavista360](https://altavista360.com)
+([open-source tools](https://altavista360.com/outils/)),
 [Altavista Conseil](https://altavista-conseil.com) and [K-Pulse](https://infos.kanibal-studio.com/).
 
 Licensed under the [MIT License](LICENSE).

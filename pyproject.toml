@@ -27,7 +27,7 @@ classifiers = [
     "Topic :: Office/Business",
 ]
 dependencies = [
-    "mcp>=1.12,<2",
+    "mcp>=2.0,<3",
     "demarchage-consent>=0.2.0",
     "cost-per-kept-meeting>=0.1.2",
     "rgpd-offshore-check>=0.1.2",

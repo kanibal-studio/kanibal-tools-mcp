@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 
-from mcp.shared.memory import create_connected_server_and_client_session
+from mcp import Client
 
 from kanibal_tools_mcp import __version__
 from kanibal_tools_mcp.server import mcp
@@ -33,19 +33,19 @@ CATALOGUE = {
 
 def _call(name: str, arguments: dict) -> tuple[bool, object]:
     async def run():
-        async with create_connected_server_and_client_session(mcp._mcp_server) as client:
+        async with Client(mcp) as client:
             result = await client.call_tool(name, arguments)
             text = "".join(c.text for c in result.content if getattr(c, "type", "") == "text")
-            payload = result.structuredContent
-            if payload is None and not result.isError:
+            payload = result.structured_content
+            if payload is None and not result.is_error:
                 payload = json.loads(text)
-            return result.isError, (text if result.isError else payload)
+            return result.is_error, (text if result.is_error else payload)
 
     return asyncio.run(run())
 
 
 def _unwrap(payload: object) -> dict:
-    # FastMCP wraps non-object structured output as {"result": ...}.
+    # MCPServer wraps non-object structured output as {"result": ...}.
     if isinstance(payload, dict) and set(payload) == {"result"}:
         return payload["result"]
     return payload
@@ -53,7 +53,7 @@ def _unwrap(payload: object) -> dict:
 
 def test_lists_exactly_four_read_only_local_tools():
     async def run():
-        async with create_connected_server_and_client_session(mcp._mcp_server) as client:
+        async with Client(mcp) as client:
             return (await client.list_tools()).tools
 
     tools = asyncio.run(run())
@@ -64,9 +64,9 @@ def test_lists_exactly_four_read_only_local_tools():
         "select_least_cost_capable_model",
     ]
     for tool in tools:
-        assert tool.annotations.readOnlyHint is True
-        assert tool.annotations.openWorldHint is False
-        assert tool.annotations.destructiveHint is False
+        assert tool.annotations.read_only_hint is True
+        assert tool.annotations.open_world_hint is False
+        assert tool.annotations.destructive_hint is False
         assert tool.description and len(tool.description) > 40
 
 
@@ -124,14 +124,28 @@ def test_model_selection_uses_the_capability_filter():
     assert not error and _unwrap(payload)["selected"] == "standard-code"
 
 
+def test_duplicate_model_ids_is_a_named_tool_error():
+    dup = {
+        "required_capabilities": ["python"],
+        "models": [CATALOGUE["models"][0], dict(CATALOGUE["models"][0])],
+    }
+    error, text = _call("select_least_cost_capable_model", {"catalogue": dup})
+    assert error and "unique" in text
+
+
 def test_version_is_exposed_to_clients():
-    assert __version__ == "0.1.1"
-    assert mcp._mcp_server.version == __version__
+    async def server_version():
+        async with Client(mcp) as client:
+            return client.server_info.version
+
+    assert __version__ == "0.2.0"
+    assert mcp.version == __version__
+    assert asyncio.run(server_version()) == __version__
 
 
 def _tools_by_name():
     async def run():
-        async with create_connected_server_and_client_session(mcp._mcp_server) as client:
+        async with Client(mcp) as client:
             return {t.name: t for t in (await client.list_tools()).tools}
 
     return asyncio.run(run())
@@ -140,14 +154,14 @@ def _tools_by_name():
 def test_every_parameter_is_described_and_input_formats_are_in_the_schema():
     tools = _tools_by_name()
     for tool in tools.values():
-        for name, prop in tool.inputSchema["properties"].items():
+        for name, prop in tool.input_schema["properties"].items():
             assert prop.get("description"), f"{tool.name}.{name} has no description"
-    answers = tools["gdpr_offshore_gap_report"].inputSchema["properties"]["answers"]
+    answers = tools["gdpr_offshore_gap_report"].input_schema["properties"]["answers"]
     assert {"safeguards", "art28_contract", "security_controls", "tia_documented"} <= set(answers["properties"])
     assert len(answers["properties"]["art28_contract"]["properties"]["clauses"]["properties"]) == 12
-    catalogue = tools["select_least_cost_capable_model"].inputSchema["properties"]["catalogue"]
+    catalogue = tools["select_least_cost_capable_model"].input_schema["properties"]["catalogue"]
     assert catalogue["required"] == ["required_capabilities", "models"]
-    assert "meetings_qualified_kept" in tools["rank_lead_sources_by_kept_meeting"].inputSchema["properties"]["csv_text"]["description"]
+    assert "meetings_qualified_kept" in tools["rank_lead_sources_by_kept_meeting"].input_schema["properties"]["csv_text"]["description"]
 
 
 def test_each_description_points_away_from_its_siblings():

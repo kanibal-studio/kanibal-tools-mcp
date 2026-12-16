@@ -17,21 +17,24 @@ import cost_per_kept_meeting as cpkm
 import demarchage_consent as consent
 import rgpd_offshore_check as rgpd
 from least_cost_capable.select_model import select
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from . import __version__
 
 LOCAL_READ_ONLY = ToolAnnotations(
-    readOnlyHint=True,
-    destructiveHint=False,
-    idempotentHint=True,
-    openWorldHint=False,
+    read_only_hint=True,
+    destructive_hint=False,
+    idempotent_hint=True,
+    open_world_hint=False,
 )
 
-mcp = FastMCP(
+mcp = MCPServer(
     "kanibal-tools",
+    title="Kanibal Tools",
+    version=__version__,
     instructions=(
         "Local, read-only tools from Kanibal Studio (ALTA VISTA360, S.L.U.). They compute "
         "from the arguments only and never contact a service. The consent and GDPR tools "
@@ -39,8 +42,6 @@ mcp = FastMCP(
     ),
     website_url="https://github.com/kanibal-studio/kanibal-tools-mcp",
 )
-# FastMCP takes no version argument; without this the server reports the SDK version.
-mcp._mcp_server.version = __version__
 
 _BOOL = {"type": "boolean"}
 _ART28_CLAUSES = (
@@ -139,9 +140,12 @@ def check_telemarketing_consent(
     French telemarketing consent only; for transfers of customer-service data outside
     the EU use gdpr_offshore_gap_report. Not legal advice.
     """
-    result = consent.assess_consent(
-        collected_at, now=now, revoked_at=revoked_at, max_age_days=max_age_days
-    )
+    try:
+        result = consent.assess_consent(
+            collected_at, now=now, revoked_at=revoked_at, max_age_days=max_age_days
+        )
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
     return {
         "status": str(result.status),
         "evaluated_at": _iso(result.evaluated_at),
@@ -176,7 +180,7 @@ def rank_lead_sources_by_kept_meeting(
     try:
         table = cpkm.parse_csv(io.StringIO(csv_text))
     except cpkm.InputError as exc:
-        raise ValueError("invalid CSV: " + "; ".join(exc.messages)) from exc
+        raise ToolError("invalid CSV: " + "; ".join(exc.messages)) from exc
     results = cpkm.analyse(table, min_meetings=min_meetings)
     document = json.loads(cpkm.render_json(results, min_meetings))
     document["tool"] = f"cost-per-kept-meeting {cpkm.__version__}"
@@ -218,7 +222,10 @@ def select_least_cost_capable_model(
     between AI models from facts you supply; it is unrelated to lead sources. Nothing
     is called, switched or launched; savings are not guaranteed.
     """
-    return select(catalogue)
+    try:
+        return select(catalogue)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
 
 
 def main() -> None:
