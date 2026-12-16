@@ -4,6 +4,7 @@
 [![Python](https://img.shields.io/pypi/pyversions/kanibal-tools-mcp)](https://pypi.org/project/kanibal-tools-mcp/)
 [![CI](https://github.com/kanibal-studio/kanibal-tools-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/kanibal-studio/kanibal-tools-mcp/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/kanibal-studio/kanibal-tools-mcp/blob/main/LICENSE)
+[![kanibal-studio/kanibal-tools-mcp MCP server](https://glama.ai/mcp/servers/kanibal-studio/kanibal-tools-mcp/badges/score.svg)](https://glama.ai/mcp/servers/kanibal-studio/kanibal-tools-mcp)
 
 An [MCP](https://modelcontextprotocol.io) server that gives AI assistants four local,
 read-only tools from Kanibal Studio (ALTA VISTA360, S.L.U.):
